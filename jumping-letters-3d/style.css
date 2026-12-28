@@ -1,0 +1,108 @@
+/* 🌻 Sunflower Theme — Yellow, Brown, White */
+:root {
+    --yellow: #FFDD44;
+    --brown: #7B4B17;
+    --cream: #FFFDF7;
+    --gold: #FFC125;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', cursive, sans-serif;
+}
+
+body {
+    background: linear-gradient(180deg, var(--cream) 0%, #FFF3B8 100%);
+    overflow: hidden;
+    min-height: 100vh;
+}
+
+#loading {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--brown);
+    z-index: 100;
+    transition: opacity 0.5s ease;
+}
+
+header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+    background: linear-gradient(180deg, rgba(255,253,247,0.95) 0%, rgba(255,253,247,0) 100%);
+}
+
+header h1 {
+    color: var(--brown);
+    font-size: 36px;
+    text-shadow: 3px 3px 0 var(--yellow);
+    margin-bottom: 5px;
+}
+
+header p {
+    color: var(--brown);
+    font-size: 16px;
+    opacity: 0.8;
+    margin-bottom: 12px;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.controls button {
+    background: var(--yellow);
+    color: var(--brown);
+    border: 3px solid var(--brown);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.controls button:hover {
+    background: var(--gold);
+    transform: scale(1.05);
+}
+
+#gameCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.instructions {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,221,68,0.9);
+    color: var(--brown);
+    padding: 10px 24px;
+    border-radius: 30px;
+    border: 3px solid var(--brown);
+    font-size: 15px;
+    z-index: 10;
+}
