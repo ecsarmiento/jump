@@ -1,6 +1,5 @@
 // 🌻 3D Jumping Letters — Sunflower Theme
 // For edscodehub.com • GitHub: ecsmiento/jump/jumping-letters-3d
-
 // ========== CONFIG ==========
 const COLORS = {
     yellow: 0xFFDD44,
