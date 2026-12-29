@@ -1,5 +1,4 @@
-/* 🌻 Sunflower Theme — Yellow, Brown, White */
-
+/* 🌻 Sunflower Theme — Yellow, Brown, Cream White */
 :root {
     --yellow: #FFDD44;
     --brown: #7B4B17;
@@ -36,7 +35,61 @@ body {
     transition: opacity 0.5s ease;
 }
 
-header {
+/* ========== MAIN MENU ========== */
+#mainMenu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    background: rgba(255,253,247,0.92);
+}
+
+#mainMenu h1 {
+    color: var(--brown);
+    font-size: 48px;
+    text-shadow: 4px 4px 0 var(--yellow);
+    margin-bottom: 10px;
+}
+
+#mainMenu p {
+    color: var(--brown);
+    font-size: 22px;
+    margin-bottom: 40px;
+}
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.gameBtn {
+    background: var(--yellow);
+    color: var(--brown);
+    border: 4px solid var(--brown);
+    padding: 16px 36px;
+    border-radius: 30px;
+    font-size: 24px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    min-width: 320px;
+}
+
+.gameBtn:hover {
+    background: var(--gold);
+    transform: scale(1.08);
+    box-shadow: 0 6px 16px rgba(123,75,23,0.3);
+}
+
+/* ========== GAME HEADER ========== */
+#gameHeader {
     position: absolute;
     top: 0;
     left: 0;
@@ -47,17 +100,17 @@ header {
     background: linear-gradient(180deg, rgba(255,253,247,0.95) 0%, rgba(255,253,247,0) 100%);
 }
 
-header h1 {
+#gameHeader h1 {
     color: var(--brown);
     font-size: 36px;
     text-shadow: 3px 3px 0 var(--yellow);
     margin-bottom: 5px;
 }
 
-header p {
+#gameHeader p {
     color: var(--brown);
-    font-size: 16px;
-    opacity: 0.8;
+    font-size: 20px;
+    opacity: 0.9;
     margin-bottom: 12px;
 }
 
@@ -66,6 +119,7 @@ header p {
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
+    margin-bottom: 10px;
 }
 
 .controls button {
@@ -83,6 +137,25 @@ header p {
 .controls button:hover {
     background: var(--gold);
     transform: scale(1.05);
+}
+
+.grade-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    color: var(--brown);
+    font-weight: bold;
+}
+
+.grade-controls select {
+    padding: 6px 12px;
+    border: 3px solid var(--brown);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--brown);
+    font-weight: bold;
 }
 
 #gameCanvas {
