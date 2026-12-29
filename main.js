@@ -13,12 +13,43 @@ function speak(t) {
 }
 
 const wordBank = {
-    1: ["cat", "dog", "sun", "hat", "ball", "pen", "book", "tree"],
-    2: ["flower", "table", "happy", "water", "house", "bird"],
-    3: ["beautiful", "garden", "jumping", "butterfly", "rainbow"],
-    4: ["adventure", "sunshine", "wonderful", "mountain"],
-    5: ["imagination", "celebration", "knowledge", "exploration"]
+    1: [
+        "ant", "ball", "bear", "bird", "book", "cat", "cow", "day", "dog", "duck",
+        "egg", "fish", "fox", "frog", "girl", "goat", "hat", "hen", "hill", "home",
+        "horse", "house", "kite", "lake", "lion", "man", "moon", "nest", "pen", "pig",
+        "pond", "rain", "rat", "rock", "rose", "ship", "sky", "snake", "sun", "tree",
+        "truck", "wagon", "water", "wolf", "wood", "yellow", "zoo", "star", "fish", "leaf"
+    ],
+    2: [
+        "apple", "baby", "back", "balloon", "beach", "bear", "beauty", "bed", "bell", "bird",
+        "black", "blue", "board", "boat", "box", "bread", "break", "brush", "bus", "cake",
+        "car", "card", "chair", "chicken", "child", "cloud", "coat", "corn", "cow", "cup",
+        "dance", "deer", "desk", "door", "dream", "dress", "drink", "ear", "egg", "eye",
+        "farm", "fire", "fish", "floor", "flower", "game", "garden", "girl", "glass", "grass"
+    ],
+    3: [
+        "beautiful", "because", "before", "better", "birds", "birthday", "blackbird", "bluejay", "breeze", "bridge",
+        "bright", "build", "butterfly", "carpet", "castle", "caterpillar", "cave", "ceiling", "center", "champion",
+        "chocolate", "citizen", "clever", "climb", "clouds", "coast", "colorful", "corner", "cottage", "country",
+        "crystal", "curtain", "dancing", "dolphin", "dragon", "dreams", "earth", "engine", "evening", "family",
+        "feather", "forest", "freedom", "garden", "gentle", "glad", "golden", "harvest", "heaven", "honest"
+    ],
+    4: [
+        "absolute", "adventure", "amazing", "ancient", "announce", "anywhere", "awesome", "balance", "battery", "beauty",
+        "believe", "beneath", "bicycle", "boundary", "bravery", "breakfast", "capture", "carefully", "cascade", "celebrate",
+        "challenge", "champion", "chapter", "charms", "cheerful", "citizen", "climate", "comfort", "combine", "comfort",
+        "compass", "complex", "concert", "connect", "courage", "creative", "crystal", "curiosity", "dangerous", "delicious",
+        "delight", "diamond", "distant", "eagerly", "elegant", "emerald", "energy", "explore", "fantastic", "freedom"
+    ],
+    5: [
+        "accomplish", "achievement", "adventure", "appreciate", "beautifully", "brilliant", "celebration", "challenge", "character", "citizenship",
+        "comfortable", "communication", "community", "compassion", "confidence", "connection", "consequence", "consider", "courage", "creative",
+        "creativity", "curiosity", "dedicated", "determine", "difference", "discovery", "education", "encourage", "enthusiasm", "environment",
+        "excellence", "exploration", "friendship", "generosity", "gratitude", "happiness", "imagination", "importance", "inspiration", "integrity",
+        "intelligence", "journey", "knowledge", "leadership", "opportunity", "persevere", "respect", "strength", "treasure", "wisdom"
+    ]
 };
+
 
 // Replaced old renderer setup with this
 const canvas = document.getElementById('gameCanvas');
