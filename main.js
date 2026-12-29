@@ -1,5 +1,5 @@
 // 🌻 Sunflower Learning Games — Grades 1–5
-// Updated Word Scramble: Grid-based letter selection
+// Complete Final Version — 2026-12-29
 
 // ========== CONFIG ==========
 const COLORS = {
@@ -436,4 +436,5 @@ document.addEventListener('keydown', (e) => {
     const key = e.key.toUpperCase();
     if(currentGame === "scramble") return;
     
-    const mesh = letterBoxes.find(m => !m.userData.isAnswerSlot &&
+    const mesh = letterBoxes.find(m => !m.userData.isAnswerSlot && m.userData.letter === key);
+   
