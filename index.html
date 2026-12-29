@@ -23,16 +23,16 @@
         </div>
     </div>
 
-    <!-- ========== GAME HEADER (Hidden on Menu) ========== -->
+    <!-- ========== GAME HEADER ========== -->
     <header id="gameHeader">
-        <h1>🌻 <span id="gameTitle">Jumping Letters A–Z</span></h1>
-        <p id="gameInstruction">Click or type a letter to make it jump!</p>
+        <h1>🌻 <span id="gameTitle">Word Scramble Puzzle</span></h1>
+        <p id="gameInstruction">Click the shuffled letters to build the word above!</p>
         <div class="controls">
             <button id="backToMenuBtn">🏠 Main Menu</button>
             <button id="soundToggle">🔊 Speech: ON</button>
             <button id="resetBtn">🔄 Reset</button>
         </div>
-        <!-- Grade Selector for Spelling / Vocabulary -->
+        <!-- Grade Selector -->
         <div id="gradeSelector" class="grade-controls">
             <label>Select Grade: </label>
             <select id="gradeLevel">
@@ -40,7 +40,7 @@
                 <option value="2">Grade 2</option>
                 <option value="3">Grade 3</option>
                 <option value="4">Grade 4</option>
-                <option value="5">Grade 5</option>
+                <option value="5" selected>Grade 5</option>
             </select>
             <button id="nextWordBtn">➡️ Next Word</button>
         </div>
@@ -49,7 +49,7 @@
     <canvas id="gameCanvas"></canvas>
 
     <div class="instructions" id="gameBottomInstructions">
-        <p>🖱️ Click a letter • ⌨️ Type on your keyboard</p>
+        <p>👆 Click a letter tile to place it in the answer slot</p>
     </div>
 
     <script src="main.js"></script>
