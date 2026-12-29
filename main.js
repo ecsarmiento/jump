@@ -20,13 +20,17 @@ const wordBank = {
     5: ["imagination", "celebration", "knowledge", "exploration"]
 };
 
+// Replaced old renderer setup with this
 const canvas = document.getElementById('gameCanvas');
+const dpr = window.devicePixelRatio || 1; // Fix blurry letters on high-res screens
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 1000);
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setSize(innerWidth, innerHeight);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(dpr, 2)); // Cap at 2x for performance
+renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0xFFFDF7, 1);
 renderer.shadowMap.enabled = true;
+
 
 scene.add(new THREE.AmbientLight(0xFFFFFF, 0.7));
 const sunLight = new THREE.DirectionalLight(0xFFF8C8, 1.0);
@@ -37,28 +41,44 @@ camera.position.set(0, 5, 12);
 camera.lookAt(0, 0, 0);
 
 function createLetterCube(letter, x, y, isAnswerSlot=false) {
-    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const c = document.createElement('canvas');
+    c.width = c.height = 512;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = isAnswerSlot ? '#E8E4D8' : '#FFDD44';
-    ctx.fillRect(0,0,256,256);
-    ctx.fillStyle = '#7B4B17';
-    ctx.font = 'bold 160px Arial Rounded MT Bold, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(letter, 128, 135);
-    ctx.strokeStyle = '#7B4B17'; ctx.lineWidth = 10;
-    ctx.strokeRect(8,8,240,240);
+    
+    const bgColor = isAnswerSlot ? '#E8E4D8' : '#FFDD44';
+    const borderColor = '#7B4B17';
+    
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 512, 512);
+    
+    ctx.fillStyle = borderColor;
+    ctx.font = 'bold 320px Arial Rounded MT Bold, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(letter, 256, 270);
+    
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 20;
+    ctx.strokeRect(15, 15, 482, 482);
+
+    const texture = new THREE.CanvasTexture(c);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    
     const matColor = isAnswerSlot ? 0xE8E4D8 : COLORS.yellow;
     const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.4,1.4,0.4),
+        new THREE.BoxGeometry(1.4, 1.4, 0.4),
         [
             new THREE.MeshLambertMaterial({color:COLORS.brown}),
             new THREE.MeshLambertMaterial({color:COLORS.brown}),
             new THREE.MeshLambertMaterial({color:matColor}),
             new THREE.MeshLambertMaterial({color:COLORS.brown}),
-            new THREE.MeshLambertMaterial({map: new THREE.CanvasTexture(c)}),
+            new THREE.MeshLambertMaterial({map: texture}),
             new THREE.MeshLambertMaterial({color:COLORS.brown})
         ]
     );
+
     mesh.position.set(x,y,0);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.userData = { letter, isAnswerSlot, isUsed:false, state:'idle' };
