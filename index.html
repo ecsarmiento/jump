@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌻 Jumping Letters A–Z | edscodehub.com</title>
+    <title>🌻 Sunflower Learning Games | edscodehub.com</title>
     <link rel="stylesheet" href="style.css">
     <!-- Three.js CDN for 3D -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -12,21 +11,47 @@
 <body>
     <div id="loading">🌻 Loading Sunflower Garden...</div>
 
-    <header>
-        <h1>🌻 Jumping Letters A–Z</h1>
-        <p>Click or type a letter to make it jump!</p>
+    <!-- ========== MAIN MENU ========== -->
+    <div id="mainMenu">
+        <h1>🌻 Sunflower Learning Games</h1>
+        <p>For Grades 1 to 5</p>
+        <div class="menu-buttons">
+            <button class="gameBtn" onclick="startGame('letters')">🔤 Jumping Letters</button>
+            <button class="gameBtn" onclick="startGame('spelling')">📝 Spelling Challenge</button>
+            <button class="gameBtn" onclick="startGame('scramble')">🧩 Word Scramble</button>
+            <button class="gameBtn" onclick="startGame('findletter')">🔍 Find the Letter</button>
+        </div>
+    </div>
+
+    <!-- ========== GAME HEADER (Hidden on Menu) ========== -->
+    <header id="gameHeader">
+        <h1>🌻 <span id="gameTitle">Jumping Letters A–Z</span></h1>
+        <p id="gameInstruction">Click or type a letter to make it jump!</p>
         <div class="controls">
-            <button id="soundToggle">🔊 Sound: ON</button>
-            <button id="musicToggle">🎵 Music: OFF</button>
+            <button id="backToMenuBtn">🏠 Main Menu</button>
+            <button id="soundToggle">🔊 Speech: ON</button>
             <button id="resetBtn">🔄 Reset</button>
+        </div>
+        <!-- Grade Selector for Spelling / Vocabulary -->
+        <div id="gradeSelector" class="grade-controls">
+            <label>Select Grade: </label>
+            <select id="gradeLevel">
+                <option value="1">Grade 1</option>
+                <option value="2">Grade 2</option>
+                <option value="3">Grade 3</option>
+                <option value="4">Grade 4</option>
+                <option value="5">Grade 5</option>
+            </select>
+            <button id="nextWordBtn">➡️ Next Word</button>
         </div>
     </header>
 
     <canvas id="gameCanvas"></canvas>
 
-    <div class="instructions">
-        <p>🖱️ Click a letter • ⌨️ Type on your keyboard to find it</p>
+    <div class="instructions" id="gameBottomInstructions">
+        <p>🖱️ Click a letter • ⌨️ Type on your keyboard</p>
     </div>
+
     <script src="main.js"></script>
 </body>
 </html>
