@@ -4,6 +4,7 @@
     --brown: #7B4B17;
     --cream: #FFFDF7;
     --gold: #FFC125;
+    --light-bg: #F8F4E8;
 }
 
 * {
@@ -47,7 +48,7 @@ body {
     align-items: center;
     justify-content: center;
     z-index: 10;
-    background: rgba(255,253,247,0.92);
+    background: rgba(255,253,247,0.95);
 }
 
 #mainMenu h1 {
@@ -84,8 +85,8 @@ body {
 
 .gameBtn:hover {
     background: var(--gold);
-    transform: scale(1.08);
-    box-shadow: 0 6px 16px rgba(123,75,23,0.3);
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(123,75,23,0.25);
 }
 
 /* ========== GAME HEADER ========== */
@@ -94,7 +95,7 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    padding: 20px;
+    padding: 15px 20px;
     text-align: center;
     z-index: 10;
     background: linear-gradient(180deg, rgba(255,253,247,0.95) 0%, rgba(255,253,247,0) 100%);
@@ -102,16 +103,16 @@ body {
 
 #gameHeader h1 {
     color: var(--brown);
-    font-size: 36px;
-    text-shadow: 3px 3px 0 var(--yellow);
-    margin-bottom: 5px;
+    font-size: 32px;
+    text-shadow: 2px 2px 0 var(--yellow);
+    margin-bottom: 6px;
 }
 
 #gameHeader p {
     color: var(--brown);
-    font-size: 20px;
+    font-size: 18px;
     opacity: 0.9;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .controls {
@@ -119,7 +120,7 @@ body {
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .controls button {
@@ -147,6 +148,7 @@ body {
     flex-wrap: wrap;
     color: var(--brown);
     font-weight: bold;
+    font-size: 15px;
 }
 
 .grade-controls select {
@@ -156,6 +158,8 @@ body {
     background: var(--cream);
     color: var(--brown);
     font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
 }
 
 #gameCanvas {
@@ -179,4 +183,8 @@ body {
     border: 3px solid var(--brown);
     font-size: 15px;
     z-index: 10;
+}
+
+.instructions p {
+    text-align: center;
 }
