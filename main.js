@@ -112,7 +112,7 @@ function createLetterCube(letter, x, y, isAnswerSlot = false) {
         isUsed: false,
         originalX: x,
         originalY: y,
-        state: 'idle' // idle, correct, wrong
+        state: 'idle'
     };
     return mesh;
 }
@@ -227,8 +227,6 @@ function startGame(gameType) {
     const instrEl = document.getElementById("gameInstruction");
     const gradeSel = document.getElementById("gradeSelector");
 
-    // Clear full alphabet if loaded
-    scene.children = scene.children.filter(c => !letterBoxes.includes(c) && !answerBoxes.includes(c));
     letterBoxes = [];
     answerBoxes = [];
 
@@ -243,9 +241,8 @@ function startGame(gameType) {
         gradeSel.style.display = "block";
         selectedGrade = Number(document.getElementById("gradeLevel").value);
         spellingIndex = 0;
-        const word = wordBank[selectedGrade][spellingIndex];
-        clearGrid();
         createFullAlphabetGrid();
+        const word = wordBank[selectedGrade][spellingIndex];
         instrEl.textContent = `Spell the word: ${word}`;
         speak(`Spell the word: ${word}`);
     }
@@ -266,7 +263,7 @@ function startGame(gameType) {
     }
 }
 
-// Create full A-Z grid for non-scramble games
+// Create full A-Z grid
 function createFullAlphabetGrid() {
     const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
     const cols = 9;
@@ -296,10 +293,6 @@ function pickRandomLetter() {
 function backToMenu() {
     currentGame = "menu";
     clearGrid();
-    scene.children = scene.children.filter(c => 
-        c.type === 'AmbientLight' || c.type === 'DirectionalLight' || 
-        c.type === 'Group' // keep sunflowers
-    );
     document.getElementById("mainMenu").style.display = "flex";
     document.getElementById("gameHeader").style.display = "none";
     document.getElementById("gameBottomInstructions").style.display = "none";
@@ -328,12 +321,11 @@ canvas.addEventListener('click', (event) => {
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
     
-    let allClickables = [...letterBoxes.filter(b => !b.userData.isAnswerSlot && !b.userData.isUsed)];
+    const allClickables = letterBoxes.filter(b => !b.userData.isAnswerSlot && !b.userData.isUsed);
     const intersects = raycaster.intersectObjects(allClickables);
     
     if (intersects.length > 0) {
-        const clicked = intersects[0].object;
-        handleLetterClick(clicked);
+        handleLetterClick(intersects[0].object);
     }
 });
 
@@ -341,27 +333,20 @@ function handleLetterClick(mesh) {
     const letter = mesh.userData.letter;
     
     if(currentGame === "scramble") {
-        // Find first empty answer slot
         const emptySlot = answerBoxes.find(b => !b.userData.letterPlaced);
         if (!emptySlot) return;
         
-        // Mark source letter as used
         mesh.userData.isUsed = true;
         mesh.visible = false;
         
-        // Place letter into answer slot
         emptySlot.userData.letterPlaced = letter;
         selectedLetters.push(letter);
-        
-        // Update slot texture
         updateAnswerSlotTexture(emptySlot, letter);
         
-        // Check if complete
         if (selectedLetters.length === scrambleWord.length) {
             setTimeout(() => {
                 const correct = checkAnswer();
                 if (!correct) {
-                    // Wrong — shake and reset
                     speak("Not quite right. Try again!");
                     resetScrambleRow();
                 }
@@ -400,8 +385,7 @@ function updateAnswerSlotTexture(mesh, letter) {
     ctx.lineWidth = 10;
     ctx.strokeRect(8, 8, 240, 240);
     
-    const newTexture = new THREE.CanvasTexture(textCanvas);
-    mesh.material[4].map = newTexture;
+    mesh.material[4].map = new THREE.CanvasTexture(textCanvas);
     mesh.material[4].needsUpdate = true;
     mesh.material[2].color.setHex(COLORS.yellow);
     mesh.material[2].needsUpdate = true;
@@ -420,8 +404,7 @@ function resetScrambleRow() {
         ctx.strokeStyle = '#7B4B17';
         ctx.lineWidth = 10;
         ctx.strokeRect(8, 8, 240, 240);
-        const emptyTex = new THREE.CanvasTexture(textCanvas);
-        box.material[4].map = emptyTex;
+        box.material[4].map = new THREE.CanvasTexture(textCanvas);
         box.material[4].needsUpdate = true;
         box.material[2].color.setHex(0xE8E4D8);
         box.material[2].needsUpdate = true;
@@ -432,4 +415,25 @@ function resetScrambleRow() {
     });
 }
 
-document.addEventListener('ke
+document.getElementById('backToMenuBtn').addEventListener('click', backToMenu);
+document.getElementById('nextWordBtn').addEventListener('click', nextWord);
+document.getElementById('soundToggle').addEventListener('click', () => {
+    speechEnabled = !speechEnabled;
+    document.getElementById('soundToggle').textContent = speechEnabled ? '🔊 Speech: ON' : '🔇 Speech: OFF';
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+    if (currentGame === 'scramble') {
+        resetScrambleRow();
+    }
+    letterBoxes.forEach(m => {
+        if (m.userData) m.userData.isJumping = false;
+        m.position.y = 0;
+        m.scale.setScalar(1);
+    });
+});
+
+document.addEventListener('keydown', (e) => {
+    const key = e.key.toUpperCase();
+    if(currentGame === "scramble") return;
+    
+    const mesh = letterBoxes.find(m => !m.userData.isAnswerSlot &&
