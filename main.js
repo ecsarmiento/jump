@@ -1,5 +1,5 @@
 // 🌻 Sunflower Learning Games — Grades 1–5
-// Built‑in Web Speech API — NO sound files needed!
+// Updated Word Scramble: Grid-based letter selection
 
 // ========== CONFIG ==========
 const COLORS = {
@@ -7,14 +7,17 @@ const COLORS = {
     brown: 0x7B4B17,
     cream: 0xFFFDF7,
     gold: 0xFFC125,
-    petal: 0xFFE55C
+    green: 0x86D460,
+    red: 0xFF7777
 };
 
 let speechEnabled = true;
 let currentGame = "menu";
 let selectedGrade = 1;
+let spellingIndex = 0;
+let targetLetter = "";
 
-// 🗣️ BUILT‑IN BROWSER SPEECH (Replaces all MP3/WAV files!)
+// 🗣️ BUILT-IN BROWSER SPEECH
 function speak(text) {
     if (!speechEnabled) return;
     window.speechSynthesis.cancel();
@@ -33,167 +36,189 @@ const wordBank = {
     5: ["imagination", "celebration", "knowledge", "exploration"]
 };
 
-let spellingIndex = 0;
-let targetLetter = "";
+// 🧩 WORD SCRAMBLE STATE
+let scrambleWord = "";
+let scrambledLetters = [];
+let selectedLetters = [];
+let letterBoxes = [];
+let answerBoxes = [];
 
 // ========== THREE.JS SCENE SETUP ==========
 const canvas = document.getElementById('gameCanvas');
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0xFFFDF7, 1);
 renderer.shadowMap.enabled = true;
 
 // Lighting
-const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.6);
+const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.7);
 scene.add(ambientLight);
 
 const sunLight = new THREE.DirectionalLight(0xFFF8C8, 1.0);
-sunLight.position.set(15, 25, 15);
+sunLight.position.set(10, 15, 10);
 sunLight.castShadow = true;
 scene.add(sunLight);
 
-const fillLight = new THREE.DirectionalLight(0xFFE488, 0.4);
-fillLight.position.set(-10, 8, -10);
-scene.add(fillLight);
+camera.position.set(0, 5, 12);
+camera.lookAt(0, 0, 0);
 
-camera.position.set(0, 6, 16);
-camera.lookAt(0, 1, 0);
-
-const letterObjects = [];
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-
-// ========== CREATE LETTER MESHES ==========
-function createLetter(text, x, z) {
+// ========== CREATE LETTER CUBE ==========
+function createLetterCube(letter, x, y, isAnswerSlot = false) {
     const textCanvas = document.createElement('canvas');
     textCanvas.width = 256;
     textCanvas.height = 256;
     const ctx = textCanvas.getContext('2d');
     
-    ctx.fillStyle = '#FFDD44';
+    const bgColor = isAnswerSlot ? '#E8E4D8' : '#FFDD44';
+    const borderColor = '#7B4B17';
+    const textColor = '#7B4B17';
+    
+    ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#7B4B17';
-    ctx.font = 'bold 180px Arial Rounded MT Bold, sans-serif';
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 160px Arial Rounded MT Bold, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, 128, 140);
-    ctx.strokeStyle = '#7B4B17';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(10, 10, 236, 236);
+    ctx.fillText(letter, 128, 135);
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 240, 240);
 
     const texture = new THREE.CanvasTexture(textCanvas);
-    const geometry = new THREE.BoxGeometry(2.2, 2.2, 0.6);
+    const geometry = new THREE.BoxGeometry(1.4, 1.4, 0.4);
+    
+    let matColor = COLORS.yellow;
+    if (isAnswerSlot) matColor = 0xE8E4D8;
+    
     const materials = [
         new THREE.MeshLambertMaterial({ color: COLORS.brown }),
         new THREE.MeshLambertMaterial({ color: COLORS.brown }),
-        new THREE.MeshLambertMaterial({ color: COLORS.yellow }),
+        new THREE.MeshLambertMaterial({ color: matColor }),
         new THREE.MeshLambertMaterial({ color: COLORS.brown }),
         new THREE.MeshLambertMaterial({ map: texture }),
         new THREE.MeshLambertMaterial({ color: COLORS.brown })
     ];
 
     const mesh = new THREE.Mesh(geometry, materials);
-    mesh.position.set(x, 0, z);
+    mesh.position.set(x, y, 0);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     
     mesh.userData = {
-        letter: text,
-        originalY: 0,
-        isJumping: false,
-        jumpStartTime: 0,
-        bobOffset: Math.random() * Math.PI * 2,
-        rotationSpeed: 0.005 + Math.random() * 0.005
+        letter: letter,
+        isAnswerSlot: isAnswerSlot,
+        isUsed: false,
+        originalX: x,
+        originalY: y,
+        state: 'idle' // idle, correct, wrong
     };
     return mesh;
 }
 
-function createAlphabetGrid() {
-    const cols = 9;
-    const spacing = 3.0;
-    const totalWidth = (cols - 1) * spacing;
+// ========== CLEAR GRID ==========
+function clearGrid() {
+    letterBoxes.forEach(m => scene.remove(m));
+    answerBoxes.forEach(m => scene.remove(m));
+    letterBoxes = [];
+    answerBoxes = [];
+    selectedLetters = [];
+}
+
+// ========== BUILD SCRAMBLE GRID ==========
+function buildScrambleGrid(word) {
+    clearGrid();
+    scrambleWord = word.toUpperCase();
+    scrambledLetters = scrambleWord.split('').sort(() => Math.random() - 0.5);
     
-    ALPHABET.forEach((char, i) => {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = col * spacing - totalWidth / 2;
-        const z = row * spacing * 1.3 - 5;
-        
-        const letterMesh = createLetter(char, x, z);
-        scene.add(letterMesh);
-        letterObjects.push(letterMesh);
-    });
+    const len = scrambleWord.length;
+    const totalWidth = len * 1.6;
+    const startX = -totalWidth / 2 + 0.8;
+    
+    // Create answer slots (top row)
+    for (let i = 0; i < len; i++) {
+        const mesh = createLetterCube('', startX + i * 1.6, 2.5, true);
+        scene.add(mesh);
+        answerBoxes.push(mesh);
+    }
+    
+    // Create shuffled letter options (bottom row)
+    for (let i = 0; i < len; i++) {
+        const mesh = createLetterCube(scrambledLetters[i], startX + i * 1.6, 0);
+        scene.add(mesh);
+        letterBoxes.push(mesh);
+    }
+    
+    speak(`Unscramble the letters to make: ${word}`);
+}
+
+// ========== CHECK ANSWER ==========
+function checkAnswer() {
+    const builtWord = selectedLetters.join('');
+    if (builtWord === scrambleWord) {
+        speak("Correct! Well done!");
+        answerBoxes.forEach((box, i) => {
+            setTimeout(() => highlightBox(box, 'correct'), i * 150);
+        });
+        return true;
+    }
+    return false;
+}
+
+function highlightBox(mesh, state) {
+    mesh.userData.state = state;
+    if (state === 'correct') {
+        mesh.material[2].color.setHex(COLORS.green);
+    } else if (state === 'wrong') {
+        mesh.material[2].color.setHex(COLORS.red);
+        setTimeout(() => {
+            mesh.material[2].color.setHex(0xE8E4D8);
+            mesh.userData.state = 'idle';
+        }, 600);
+    }
 }
 
 // ========== SUNFLOWER DECORATIONS ==========
 function createSunflower(x, z) {
     const group = new THREE.Group();
-    const stemGeo = new THREE.CylinderGeometry(0.08, 0.12, 6, 8);
+    const stemGeo = new THREE.CylinderGeometry(0.06, 0.1, 4, 8);
     const stemMat = new THREE.MeshLambertMaterial({ color: 0x5A8F3C });
     const stem = new THREE.Mesh(stemGeo, stemMat);
-    stem.position.y = -0.5;
+    stem.position.y = -1.5;
     group.add(stem);
     
-    const centerGeo = new THREE.SphereGeometry(0.45, 16, 16);
+    const centerGeo = new THREE.SphereGeometry(0.35, 16, 16);
     const centerMat = new THREE.MeshLambertMaterial({ color: COLORS.brown });
     const center = new THREE.Mesh(centerGeo, centerMat);
-    center.position.y = 2.8;
+    center.position.y = 0.5;
     group.add(center);
     
-    for (let i = 0; i < 12; i++) {
-        const angle = (i / 12) * Math.PI * 2;
-        const petalGeo = new THREE.SphereGeometry(0.35, 8, 8);
+    for (let i = 0; i < 10; i++) {
+        const angle = (i / 10) * Math.PI * 2;
+        const petalGeo = new THREE.SphereGeometry(0.25, 8, 8);
         const petalMat = new THREE.MeshLambertMaterial({ color: COLORS.yellow });
         const petal = new THREE.Mesh(petalGeo, petalMat);
-        petal.position.set(Math.cos(angle) * 0.65, 2.8, Math.sin(angle) * 0.65);
-        petal.scale.set(1.4, 0.6, 0.4);
-        petal.rotation.z = Math.sin(angle) * 0.2;
+        petal.position.set(Math.cos(angle) * 0.5, 0.5, Math.sin(angle) * 0.5);
+        petal.scale.set(1.3, 0.5, 0.4);
         group.add(petal);
     }
     group.position.set(x, 0, z);
-    group.scale.set(0.7, 0.7, 0.7);
+    group.scale.set(0.6, 0.6, 0.6);
     scene.add(group);
 }
 
 function createSunflowerGarden() {
-    createSunflower(-14, 6);
-    createSunflower(14, 6);
-    createSunflower(-13, -8);
-    createSunflower(13, -8);
-    createSunflower(-15, -2);
-    createSunflower(15, -2);
-}
-
-// ========== PETAL BURST EFFECT ==========
-function createPetalBurst(position) {
-    for (let i = 0; i < 12; i++) {
-        const geo = new THREE.BoxGeometry(0.15, 0.05, 0.15);
-        const mat = new THREE.MeshLambertMaterial({ color: COLORS.petal });
-        const petal = new THREE.Mesh(geo, mat);
-        petal.position.copy(position);
-        petal.userData = {
-            vx: (Math.random() - 0.5) * 0.15,
-            vy: Math.random() * 0.12 + 0.05,
-            vz: (Math.random() - 0.5) * 0.15,
-            life: 1.0
-        };
-        scene.add(petal);
-        setTimeout(() => scene.remove(petal), 1500);
-    }
-}
-
-function triggerJump(mesh) {
-    if (mesh.userData.isJumping) return;
-    mesh.userData.isJumping = true;
-    mesh.userData.jumpStartTime = performance.now();
-    createPetalBurst(mesh.position.clone());
-    speak(mesh.userData.letter);
+    createSunflower(-6, -3);
+    createSunflower(6, -3);
+    createSunflower(-5, 4);
+    createSunflower(5, 4);
 }
 
 // ========== GAME START / MENU ==========
 function startGame(gameType) {
     currentGame = gameType;
+    clearGrid();
     document.getElementById("mainMenu").style.display = "none";
     document.getElementById("gameHeader").style.display = "block";
     document.getElementById("gameBottomInstructions").style.display = "block";
@@ -202,10 +227,16 @@ function startGame(gameType) {
     const instrEl = document.getElementById("gameInstruction");
     const gradeSel = document.getElementById("gradeSelector");
 
+    // Clear full alphabet if loaded
+    scene.children = scene.children.filter(c => !letterBoxes.includes(c) && !answerBoxes.includes(c));
+    letterBoxes = [];
+    answerBoxes = [];
+
     if(gameType === "letters") {
         titleEl.textContent = "Jumping Letters A–Z";
         instrEl.textContent = "Click or type a letter to make it jump!";
         gradeSel.style.display = "none";
+        createFullAlphabetGrid();
     }
     else if(gameType === "spelling") {
         titleEl.textContent = "Spelling Challenge";
@@ -213,6 +244,8 @@ function startGame(gameType) {
         selectedGrade = Number(document.getElementById("gradeLevel").value);
         spellingIndex = 0;
         const word = wordBank[selectedGrade][spellingIndex];
+        clearGrid();
+        createFullAlphabetGrid();
         instrEl.textContent = `Spell the word: ${word}`;
         speak(`Spell the word: ${word}`);
     }
@@ -220,24 +253,53 @@ function startGame(gameType) {
         titleEl.textContent = "Word Scramble Puzzle";
         gradeSel.style.display = "block";
         selectedGrade = Number(document.getElementById("gradeLevel").value);
-        instrEl.textContent = "Unscramble the letters to make the word!";
-        speak("Unscramble the letters to make the word!");
+        instrEl.textContent = "Click the shuffled letters to build the word!";
+        speak("Click the shuffled letters to build the word!");
+        spellingIndex = 0;
+        buildScrambleGrid(wordBank[selectedGrade][spellingIndex]);
     }
     else if(gameType === "findletter") {
         titleEl.textContent = "Find the Letter!";
         gradeSel.style.display = "none";
+        createFullAlphabetGrid();
         pickRandomLetter();
     }
 }
 
+// Create full A-Z grid for non-scramble games
+function createFullAlphabetGrid() {
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const cols = 9;
+    const spacing = 2.2;
+    const totalWidth = (cols - 1) * spacing;
+    
+    ALPHABET.forEach((char, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = col * spacing - totalWidth / 2;
+        const z = -row * spacing * 1.2 - 3;
+        
+        const mesh = createLetterCube(char, x, z);
+        mesh.userData.bobOffset = Math.random() * Math.PI * 2;
+        mesh.userData.rotationSpeed = 0.003 + Math.random() * 0.003;
+        scene.add(mesh);
+        letterBoxes.push(mesh);
+    });
+}
+
 function pickRandomLetter() {
-    targetLetter = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    targetLetter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(Math.random() * 26)];
     document.getElementById("gameInstruction").textContent = `Find the letter ${targetLetter}!`;
     speak(`Find the letter ${targetLetter}!`);
 }
 
 function backToMenu() {
     currentGame = "menu";
+    clearGrid();
+    scene.children = scene.children.filter(c => 
+        c.type === 'AmbientLight' || c.type === 'DirectionalLight' || 
+        c.type === 'Group' // keep sunflowers
+    );
     document.getElementById("mainMenu").style.display = "flex";
     document.getElementById("gameHeader").style.display = "none";
     document.getElementById("gameBottomInstructions").style.display = "none";
@@ -247,9 +309,14 @@ function nextWord() {
     selectedGrade = Number(document.getElementById("gradeLevel").value);
     spellingIndex++;
     if(spellingIndex >= wordBank[selectedGrade].length) spellingIndex = 0;
-    const word = wordBank[selectedGrade][spellingIndex];
-    document.getElementById("gameInstruction").textContent = `Spell the word: ${word}`;
-    speak(`Spell the word: ${word}`);
+    
+    if(currentGame === "scramble") {
+        buildScrambleGrid(wordBank[selectedGrade][spellingIndex]);
+    } else if(currentGame === "spelling") {
+        const word = wordBank[selectedGrade][spellingIndex];
+        document.getElementById("gameInstruction").textContent = `Spell the word: ${word}`;
+        speak(`Spell the word: ${word}`);
+    }
 }
 
 // ========== INPUT & INTERACTION ==========
@@ -260,81 +327,109 @@ canvas.addEventListener('click', (event) => {
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(letterObjects);
+    
+    let allClickables = [...letterBoxes.filter(b => !b.userData.isAnswerSlot && !b.userData.isUsed)];
+    const intersects = raycaster.intersectObjects(allClickables);
     
     if (intersects.length > 0) {
-        triggerJump(intersects[0].object);
+        const clicked = intersects[0].object;
+        handleLetterClick(clicked);
     }
 });
 
-document.addEventListener('keydown', (e) => {
-    const key = e.key.toUpperCase();
-    const mesh = letterObjects.find(m => m.userData.letter === key);
-    if (mesh) triggerJump(mesh);
-});
-
-document.getElementById('backToMenuBtn').addEventListener('click', backToMenu);
-document.getElementById('nextWordBtn').addEventListener('click', nextWord);
-document.getElementById('soundToggle').addEventListener('click', () => {
-    speechEnabled = !speechEnabled;
-    document.getElementById('soundToggle').textContent = speechEnabled ? '🔊 Speech: ON' : '🔇 Speech: OFF';
-});
-document.getElementById('resetBtn').addEventListener('click', () => {
-    letterObjects.forEach(m => {
-        m.userData.isJumping = false;
-        m.position.y = m.userData.originalY;
-    });
-});
-
-// ========== ANIMATION LOOP ==========
-let startTime = null;
-function animate(timestamp) {
-    requestAnimationFrame(animate);
-    if (!startTime) startTime = timestamp;
-    const elapsed = timestamp - startTime;
+function handleLetterClick(mesh) {
+    const letter = mesh.userData.letter;
     
-    letterObjects.forEach(mesh => {
-        const data = mesh.userData;
-        mesh.position.y = data.originalY + Math.sin(elapsed * 0.001 + data.bobOffset) * 0.15;
-        mesh.rotation.y += data.rotationSpeed;
+    if(currentGame === "scramble") {
+        // Find first empty answer slot
+        const emptySlot = answerBoxes.find(b => !b.userData.letterPlaced);
+        if (!emptySlot) return;
         
-        if (data.isJumping) {
-            const jumpTime = timestamp - data.jumpStartTime;
-            const duration = 600;
-            const progress = jumpTime / duration;
-            if (progress < 1) {
-                mesh.position.y = data.originalY + Math.sin(progress * Math.PI) * 2.5;
-                mesh.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.1);
-            } else {
-                data.isJumping = false;
-                mesh.position.y = data.originalY;
-                mesh.scale.setScalar(1);
-            }
+        // Mark source letter as used
+        mesh.userData.isUsed = true;
+        mesh.visible = false;
+        
+        // Place letter into answer slot
+        emptySlot.userData.letterPlaced = letter;
+        selectedLetters.push(letter);
+        
+        // Update slot texture
+        updateAnswerSlotTexture(emptySlot, letter);
+        
+        // Check if complete
+        if (selectedLetters.length === scrambleWord.length) {
+            setTimeout(() => {
+                const correct = checkAnswer();
+                if (!correct) {
+                    // Wrong — shake and reset
+                    speak("Not quite right. Try again!");
+                    resetScrambleRow();
+                }
+            }, 400);
         }
-    });
-    renderer.render(scene, camera);
+    }
+    else if(currentGame === "findletter") {
+        if (letter === targetLetter) {
+            speak("Correct! Well done!");
+            mesh.scale.setScalar(1.3);
+            setTimeout(() => mesh.scale.setScalar(1), 400);
+            setTimeout(() => pickRandomLetter(), 1200);
+        } else {
+            speak(`That's ${letter}. Try again!`);
+        }
+    }
+    else {
+        speak(letter);
+    }
 }
 
-window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-});
+function updateAnswerSlotTexture(mesh, letter) {
+    const textCanvas = document.createElement('canvas');
+    textCanvas.width = 256;
+    textCanvas.height = 256;
+    const ctx = textCanvas.getContext('2d');
+    
+    ctx.fillStyle = '#FFDD44';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#7B4B17';
+    ctx.font = 'bold 160px Arial Rounded MT Bold, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(letter, 128, 135);
+    ctx.strokeStyle = '#7B4B17';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 240, 240);
+    
+    const newTexture = new THREE.CanvasTexture(textCanvas);
+    mesh.material[4].map = newTexture;
+    mesh.material[4].needsUpdate = true;
+    mesh.material[2].color.setHex(COLORS.yellow);
+    mesh.material[2].needsUpdate = true;
+}
 
-// ========== START ==========
-window.addEventListener('load', () => {
-    createAlphabetGrid();
-    createSunflowerGarden();
-    
-    setTimeout(() => {
-        document.getElementById('loading').style.opacity = '0';
-        setTimeout(() => {
-            document.getElementById('loading').style.display = 'none';
-        }, 500);
-    }, 800);
-    
-    document.getElementById("gameHeader").style.display = "none";
-    document.getElementById("gameBottomInstructions").style.display = "none";
-    
-    animate(0);
-});
+function resetScrambleRow() {
+    selectedLetters = [];
+    answerBoxes.forEach(box => {
+        box.userData.letterPlaced = null;
+        const textCanvas = document.createElement('canvas');
+        textCanvas.width = 256;
+        textCanvas.height = 256;
+        const ctx = textCanvas.getContext('2d');
+        ctx.fillStyle = '#E8E4D8';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.strokeStyle = '#7B4B17';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, 240, 240);
+        const emptyTex = new THREE.CanvasTexture(textCanvas);
+        box.material[4].map = emptyTex;
+        box.material[4].needsUpdate = true;
+        box.material[2].color.setHex(0xE8E4D8);
+        box.material[2].needsUpdate = true;
+    });
+    letterBoxes.forEach(box => {
+        box.userData.isUsed = false;
+        box.visible = true;
+    });
+}
+
+document.addEventListener('ke
