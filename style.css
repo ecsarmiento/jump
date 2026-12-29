@@ -193,3 +193,21 @@ body {
 #gameBottomInstructions {
     display: none;
 }
+
+/* ✅ Responsive fixes — keep canvas sharp on all devices */
+@media (max-width: 768px) {
+    #mainMenu h1 { font-size: 32px; }
+    .gameBtn { font-size: 18px; padding: 12px 24px; min-width: 260px; }
+    #gameHeader h1 { font-size: 22px; }
+    #gameHeader p { font-size: 14px; }
+    .controls button { font-size: 13px; padding: 6px 12px; }
+    .grade-controls { font-size: 13px; }
+    .instructions { font-size: 13px; padding: 8px 16px; }
+}
+
+/* Prevent letter blurring on high-DPI screens */
+#gameCanvas {
+    image-rendering: crisp-edges;
+    image-rendering: -webkit-optimize-contrast;
+}
+
